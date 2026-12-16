@@ -42,11 +42,14 @@ for more shared memory or registers than the GPU has, and missing packages.
 1. Click **Open in Colab** above (or upload `colab/kernelagent_colab.ipynb` at
    https://colab.research.google.com).
 2. **Runtime → Change runtime type → T4 GPU** (free) or any other GPU.
-3. **Runtime → Run all**, then click **Open kernelagent** at the bottom.
+3. **Runtime → Run all** (choose **Run anyway** if Colab warns the notebook isn't from Google),
+   then click **Open kernelagent**.
 
-The notebook has the whole app inside it. It starts the server on Colab's GPU and makes a secure
-`https://…trycloudflare.com` link to it. The link includes an access token; anyone with the full link
-can use that GPU until the runtime stops, so share it only with people you mean to.
+The notebook has the whole app inside it. It starts the server on Colab's GPU and opens it through
+Colab's own proxy, a link that works in your browser while you're signed in to Google. To let
+other people use your Colab GPU, the notebook has an optional public link (a Cloudflare quick
+tunnel); it's off by default because Cloudflare's free tunnels don't always come up from Colab,
+and anyone with that link can use the GPU.
 
 ## Run it on your PC
 
