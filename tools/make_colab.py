@@ -72,32 +72,69 @@ print("Unpacked to", APP)
 """.replace("PAYLOAD", "_PAYLOAD")),
         code("""
 # Start the server and a secure public link to it
-import os, re, secrets, subprocess, threading, time
+import os, re, secrets, subprocess, time, urllib.request
 from IPython.display import HTML, display
 
 PORT = 8000
+for p in ("server", "tunnel"):  # running this cell again replaces the old server and link
+    if p in globals():
+        globals()[p].kill()
+!pkill -f "cloudflared tunnel" || true
+
 token = secrets.token_urlsafe(18)
 env = {**os.environ, "KERNELAGENT_TOKEN": token, "PYTHONUNBUFFERED": "1"}
 server = subprocess.Popen(["python", "-m", "kernelagent", "serve", "--port", str(PORT)], cwd=APP, env=env,
                           stdout=open("/content/kernelagent_server.log", "w"), stderr=subprocess.STDOUT)
 
+
+def answers(url, timeout=10):
+    try:
+        return urllib.request.urlopen(url, timeout=timeout).status == 200
+    except Exception:
+        return False
+
+
+for _ in range(60):  # wait for the server to come up
+    if answers(f"http://localhost:{PORT}/", 2):
+        break
+    time.sleep(1)
+else:
+    raise RuntimeError("The kernelagent server didn't start. See the server logs at the bottom of the notebook.")
+
 # Cloudflare quick tunnel: an https link that reaches this runtime. The access token protects it.
 if not os.path.exists("/content/cloudflared"):
     !wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /content/cloudflared
     !chmod +x /content/cloudflared
-tunnel = subprocess.Popen(["/content/cloudflared", "tunnel", "--url", f"http://localhost:{PORT}", "--no-autoupdate"],
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-url, deadline = None, time.time() + 60
-for line in tunnel.stdout:
-    m = re.search(r"https://[-a-z0-9]+\\.trycloudflare\\.com", line)
-    if m:
-        url = m.group(0)
-        break
-    if time.time() > deadline:
-        break
-threading.Thread(target=lambda: [None for _ in tunnel.stdout], daemon=True).start()  # keep the pipe drained
+TUNNEL_LOG = "/content/cloudflared.log"
 
-if url:
+
+def start_tunnel(wait=150):
+    # cloudflared prints its address before the link really works, so only trust the address once
+    # it actually loads the app from the internet.
+    proc = subprocess.Popen(["/content/cloudflared", "tunnel", "--url", f"http://localhost:{PORT}",
+                             "--no-autoupdate", "--protocol", "http2"],
+                            stdout=open(TUNNEL_LOG, "w"), stderr=subprocess.STDOUT)
+    url, deadline = None, time.time() + wait
+    while time.time() < deadline and proc.poll() is None:
+        log = open(TUNNEL_LOG).read()
+        m = re.search(r"https://[-a-z0-9]+\\.trycloudflare\\.com", log)
+        url = m.group(0) if m else None
+        # look the address up only once the tunnel says it's connected: asking DNS too early gets a
+        # cached "doesn't exist" answer that delays everything
+        if url and "Registered tunnel connection" in log and answers(url + "/"):
+            return proc, url
+        time.sleep(3)
+    proc.kill()
+    return None, url
+
+
+print("Starting the public link (this can take a minute or two)...")
+tunnel, url = start_tunnel()
+if not tunnel:
+    print("The first link didn't come up; trying a new one...")
+    tunnel, url = start_tunnel()
+
+if tunnel:
     link = f"{url}/#token={token}"
     display(HTML(f'<p style="font-size:16px">kernelagent is running on this GPU. '
                  f'<a href="{link}" target="_blank" rel="noopener">Open kernelagent</a></p>'
@@ -105,7 +142,9 @@ if url:
                  f'using this GPU. It works until this runtime stops. The first page load takes about '
                  f'20 seconds while it measures the GPU.</p>'))
 else:
-    print("The public link didn't start. Use the cell below to open the app through Colab instead.")
+    print("Cloudflare's free tunnel didn't come up from this runtime (it's a best-effort service).\\n"
+          "Use the next cell to open the app through Colab's own proxy instead, or run this cell again.\\n"
+          f"Tunnel log: {TUNNEL_LOG}")
 """),
         md("""
 If the public link doesn't work (for example on a network that blocks it), run the next cell to
