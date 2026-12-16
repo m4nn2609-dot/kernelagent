@@ -1,0 +1,17 @@
+# kernels and results from your own runs
+runs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# local tool settings
+.claude/
+.vscode/
+.idea/
+
+# never commit keys
+.env
+*.key

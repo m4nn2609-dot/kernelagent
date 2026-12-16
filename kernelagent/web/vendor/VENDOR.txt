@@ -1,0 +1,5 @@
+anthropic-sdk-1.16.0.mjs
+  Anthropic TypeScript SDK 1.16.0 (npm, sha512-cznGnPGLEixzaTsH7h06/k2Bq3ZwE8KqP5j/bZrQ4fYv13SQUqu/dAEuGaK233sW1JPIzmWLr7zE51U0WNhIHQ==)
+  bundled with esbuild 0.28.2 by tools/vendor_sdk.py
+  packages inside: @anthropic-ai/sdk@1.16.0 (Apache-2.0), @babel/runtime@7.29.20 (MIT), @opentelemetry/api@1.10.0 (Apache-2.0), json-schema-to-ts@3.1.1 (MIT), standardwebhooks@1.4.2 (MIT), ts-algebra@2.0.0 (MIT)
+  sha256-MUHJd60Mqvbe3uUAl6xl1ldm+oXBPnnTkdnLghhJT2E=

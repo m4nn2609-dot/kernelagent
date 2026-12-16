@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kernelagent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Martian+Mono:wdth,wght@75..100,400..600&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="board">
+  <div class="board-top">
+    <div class="brand">
+      <h1>kernelagent</h1>
+      <p>Write, test and tune Triton and CUDA C++ kernels with Claude, on a real GPU.</p>
+    </div>
+    <dl class="spec" id="spec" aria-live="polite">
+      <div><dt>GPU</dt><dd>Connecting…</dd></div>
+    </dl>
+    <button class="key-btn" id="keyBtn" type="button" hidden></button>
+  </div>
+  <div class="gpu-alert" id="gpuAlert" role="alert" hidden></div>
+  <section class="ruler-wrap" aria-label="Throughput compared with this GPU's measured peak">
+    <div class="ruler-head">
+      <h2 id="rulerTitle">Throughput</h2>
+      <p id="rulerNote"></p>
+    </div>
+    <div class="ruler" id="ruler"></div>
+  </section>
+</header>
+
+<main class="work">
+  <section class="panel problem" aria-labelledby="problemHead">
+    <div class="panel-head">
+      <h2 id="problemHead">Problem</h2>
+      <button type="button" class="link" id="resetProblem" hidden>Undo my edits</button>
+    </div>
+    <div class="choices" id="problems" role="radiogroup" aria-label="Choose a problem"></div>
+    <p class="hint">The problem is plain Python. <code>reference</code> defines the right answer,
+      <code>TEST_SHAPES</code> are checked for correctness and <code>BENCH_SHAPES</code> are timed.
+      Edit it, or start from the blank one to describe your own operation.</p>
+    <div class="editor" id="problemEditor"></div>
+  </section>
+
+  <section class="panel bench" aria-label="Kernels">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabOpt" aria-controls="viewOpt" aria-selected="true" type="button">Claude optimizes</button>
+      <button role="tab" id="tabMine" aria-controls="viewMine" aria-selected="false" type="button">Your kernel</button>
+    </div>
+
+    <div id="viewOpt" role="tabpanel" aria-labelledby="tabOpt">
+      <form class="controls" id="optForm">
+        <fieldset class="seg">
+          <legend>Language</legend>
+          <label><input type="radio" name="backend" value="triton" checked><span>Triton</span></label>
+          <label><input type="radio" name="backend" value="cuda"><span>CUDA C++</span></label>
+        </fieldset>
+        <label class="field">Rounds
+          <input type="number" id="rounds" min="1" max="20" value="6" inputmode="numeric">
+        </label>
+        <label class="field">Effort
+          <select id="effort">
+            <option value="medium">Medium</option>
+            <option value="high" selected>High</option>
+            <option value="xhigh">Extra high</option>
+            <option value="max">Max</option>
+          </select>
+        </label>
+        <button class="primary" id="startBtn" type="submit">Start optimizing</button>
+      </form>
+      <p class="status err" id="backendNote" hidden></p>
+      <div class="notice" id="keyNotice" hidden>
+        <p>Claude runs on your own API key, which stays in your browser. Testing your own kernel
+          works without one.</p>
+        <button type="button" class="secondary" data-open-key>Add your API key</button>
+      </div>
+      <p class="status" id="optStatus" aria-live="polite"></p>
+      <div class="rounds-layout">
+        <ol class="rounds" id="rounds-list" aria-label="Rounds"></ol>
+        <div class="round-detail" id="roundDetail"></div>
+      </div>
+    </div>
+
+    <div id="viewMine" role="tabpanel" aria-labelledby="tabMine" hidden>
+      <div class="loaders" id="loaders"></div>
+      <div class="editor tall" id="kernelEditor"></div>
+      <div class="mine-actions">
+        <button class="primary" id="testBtn" type="button">Test on this GPU</button>
+        <input type="text" id="question" placeholder="Ask about this kernel (optional)" aria-label="Question about this kernel">
+        <button class="secondary" id="explainBtn" type="button">Explain with Claude</button>
+      </div>
+      <p class="status" id="mineStatus" aria-live="polite"></p>
+      <div id="mineResult"></div>
+      <article class="explain" id="explainOut" hidden></article>
+    </div>
+  </section>
+</main>
+
+<dialog id="keyDialog" aria-labelledby="keyTitle">
+  <form method="dialog" id="keyForm">
+    <h2 id="keyTitle">Your Claude API key</h2>
+    <p>Create one at <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">platform.claude.com</a>.
+      Your key stays in this browser and goes straight to Anthropic over HTTPS. The GPU server never
+      receives it, so even whoever runs the server can't see it.</p>
+    <label class="field wide">API key
+      <input type="password" id="keyInput" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+    </label>
+    <label class="check">
+      <input type="checkbox" id="keyRemember" checked>
+      <span>Remember on this browser, encrypted (AES-256). Leave unticked on a shared computer: the key is then forgotten when you close the tab.</span>
+    </label>
+    <p class="hint" id="keyRememberNote" hidden>Remembering needs a secure (https or localhost) address, so the key will be kept only until you close this tab.</p>
+    <p class="error" id="keyError" aria-live="assertive"></p>
+    <div class="dialog-actions">
+      <button type="button" class="link danger" id="keyRemove" hidden>Remove key</button>
+      <button type="button" class="secondary" id="keyCancel">Cancel</button>
+      <button type="submit" class="primary" id="keySave">Save key</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="connectDialog" aria-labelledby="connectTitle">
+  <form method="dialog" id="connectForm">
+    <h2 id="connectTitle">Connect to your GPU server</h2>
+    <p>This page needs the access token that <code>kernelagent serve</code> printed. Open the full link it
+      printed (it ends in <code>#token=…</code>), or paste the token here.</p>
+    <label class="field wide">Access token
+      <input type="text" id="tokenInput" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="error" id="connectError" aria-live="assertive"></p>
+    <div class="dialog-actions">
+      <button type="submit" class="primary">Connect</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

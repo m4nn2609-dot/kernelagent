@@ -1,0 +1,9 @@
+# PyTorch with CUDA: install first, from PyTorch's index
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+triton-windows; sys_platform == "win32"
+triton; sys_platform == "linux"
+cupy-cuda12x[ctk]   # CUDA C++ backend: NVRTC runtime compilation, plus CUDA headers
+anthropic
+numpy
+fastapi             # web app
+uvicorn[standard]
