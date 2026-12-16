@@ -19,7 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-The bundled Anthropic SDK and the packages inside it (kernelagent/web/vendor/)
-keep their own licenses (Apache-2.0 and MIT). Their license files are in
-kernelagent/web/vendor/licenses/, and VENDOR.txt there lists each package.

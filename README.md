@@ -144,3 +144,9 @@ A kernel file defines `kernel_fn(*inputs)` with the same arguments and outputs a
 
 After changing the code, run `python tools/make_colab.py` to embed the new version in
 `colab/kernelagent_colab.ipynb`.
+
+## License
+
+kernelagent is released under the MIT License (see `LICENSE`). The bundled Anthropic SDK and the
+packages inside it (`kernelagent/web/vendor/`) keep their own licenses (Apache-2.0 and MIT); their
+license files are in `kernelagent/web/vendor/licenses/`, and `VENDOR.txt` lists each package.
